@@ -79,6 +79,48 @@ const CLASSROOM_METHODS = new Map([
   }],
 ]);
 const REFERENCES = {
+  fruitExtraction: {
+    title: "딸기에서 DNA를 추출하는 수업 안내",
+    citation: "미국 국립인간게놈연구소(NHGRI) · 수업 자료",
+    url: "https://www.genome.gov/about-genomics/teaching-tools/strawberry-dna-extraction",
+    topic: "딸기에서 DNA가 포함된 흰 침전을 관찰하는 활동의 배경",
+  },
+  gelReading: {
+    title: "DNA 전기영동 사진과 크기 표준 읽기",
+    citation: "힐스버러 칼리지 · 생물학 공개 교재",
+    url: "https://pressbooks.hcfl.edu/Bio1LabManual/chapter/chapter-11-dna-gel-electrophoresis/",
+    topic: "DNA 조각이 이동한 거리와 표준 밴드를 연결해 길이를 비교하는 예",
+  },
+  gelBands: {
+    title: "전기영동과 크기 표준의 원리",
+    citation: "미국 국립인간게놈연구소(NHGRI) · 유전학 용어 안내",
+    url: "https://www.genome.gov/genetics-glossary/Electrophoresis",
+    topic: "겔 사진에서 크기 표준과 다른 밴드의 위치를 비교하는 원리",
+  },
+  geneExpression: {
+    title: "유전자 발현의 뜻",
+    citation: "미국 국립인간게놈연구소(NHGRI) · 유전학 용어 안내",
+    url: "https://www.genome.gov/genetics-glossary/Gene-Expression",
+    topic: "유전 정보가 만들어 낸 관찰 가능한 신호를 유전자 발현과 연결하는 기초 개념",
+  },
+  qpcrNormalization: {
+    title: "RT-qPCR에서 기준 유전자를 사용한 정규화",
+    citation: "Vandesompele 외 · Genome Biology (2002)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC126239/",
+    topic: "여러 기준 유전자를 사용해 전사체 측정값을 비교하는 정규화의 근거",
+  },
+  geo2r: {
+    title: "GEO2R에서 시료 집단을 비교하는 법",
+    citation: "미국 국립생물공학정보센터(NCBI) · GEO 공식 안내",
+    url: "https://www.ncbi.nlm.nih.gov/geo/info/geo2r.html",
+    topic: "공개 GEO 자료에서 비교군을 나누고 시료와 결과를 올바르게 비교하는 기준",
+  },
+  bradfordInterference: {
+    title: "Bradford 분석에서 흡광도에 영향을 주는 요인",
+    citation: "Compton과 Jones · Analytical Biochemistry (1985)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/4096375/",
+    topic: "단백질 외의 성분이 염료 신호에 영향을 줄 수 있는 이유와 비교 기준",
+  },
   miqe: {
     title: "MIQE 2.0", citation: "Bustin 외 · Clinical Chemistry (2025)",
     url: "https://pubmed.ncbi.nlm.nih.gov/40272429/",
@@ -135,6 +177,17 @@ const REFERENCES = {
     topic: "실험 단위와 동일 시료의 반복 측정을 구분하는 일반 원칙",
   },
 };
+const EXAMPLE_REFERENCES = new Map([
+  ["dna-extraction", ["classroom", "fruitExtraction"]],
+  ["gel-electrophoresis", ["classroom", "gelReading"]],
+  ["transformation-model", ["classroom", "geneExpression"]],
+  ["pcr-model", ["classroom", "gelBands"]],
+  ["rt-pcr-model", ["classroom", "gelBands"]],
+  ["rt-qpcr", ["miqe", "qpcrNormalization"]],
+  ["western-blot", ["blotSpecificity", "blotNormalization"]],
+  ["public-expression", ["geo", "geo2r"]],
+  ["other", ["bradford", "bradfordInterference"]],
+]);
 const REFERENCE_INDEX = Object.entries(REFERENCES)
   .map(([id, entry]) => id + " | " + entry.title + " | " + entry.topic)
   .join("\n");
@@ -206,6 +259,7 @@ async function review(request, response) {
   }
   const method = input?.method ?? "";
   const classroom = CLASSROOM_METHODS.get(method);
+  const exampleReferences = EXAMPLE_REFERENCES.get(method) ?? [];
   if (!METHODS.has(method) && !classroom) {
     return sendJson(response, 400, { error: "측정·분석 방법을 다시 선택해 주세요." });
   }
@@ -216,7 +270,7 @@ async function review(request, response) {
   const endpoint = BASE_URL + "/api/v1/workspace/" + encodeURIComponent(WORKSPACE_SLUG) + "/chat";
   const references = classroom ? { ...REFERENCES, classroom: classroom.reference } : REFERENCES;
   const payload = JSON.stringify({
-    message: buildPrompt(design, classroom?.label ?? METHODS.get(method), classroom),
+    message: buildPrompt(design, classroom?.label ?? METHODS.get(method), classroom, exampleReferences, method === "other"),
     mode: "chat",
     sessionId: randomUUID(),
   });
@@ -243,7 +297,7 @@ async function review(request, response) {
     }
 
     const data = await upstream.json();
-    const result = parseReview(data.textResponse, Object.keys(design), references);
+    const result = parseReview(data.textResponse, Object.keys(design), references, exampleReferences);
     if (!result || data.error || data.type === "abort") {
       return sendJson(response, 502, { error: "AI 검토 결과를 읽을 수 없습니다. 잠시 후 다시 검토해 주세요." });
     }
@@ -266,7 +320,7 @@ async function postReview(endpoint, options) {
   }
 }
 
-function buildPrompt(design, method, classroom) {
+function buildPrompt(design, method, classroom, exampleReferences, otherMethod) {
   const item = {
     verdict: "adequate | improve | rework",
     reason: "입력에서 판정의 근거가 된 구체적인 부분",
@@ -279,6 +333,7 @@ function buildPrompt(design, method, classroom) {
     scopeReason: "outside이면 범위 밖인 이유 한 문장, 그 외에는 빈 문자열",
     summary: "설계 전반의 핵심 피드백 1~2문장",
     items: Object.fromEntries(Object.keys(design).map((key) => [key, item])),
+    ...(exampleReferences.length ? { exampleReferenceFit: "true 또는 false (JSON 불리언)" } : {}),
     recommendations: [{ id: "문헌 목록에 있는 ID", reason: "이 설계의 어떤 판단에 도움이 되는지 한국어 한 문장" }],
   };
   return [
@@ -307,16 +362,18 @@ function buildPrompt(design, method, classroom) {
     "RT-qPCR이면 MIQE 2.0의 설계 관점에 따라 측정하는 전사체, 기준 유전자의 안정성 근거, 무주형 대조와 역전사 없음 대조의 목적을 필요에 따라 구분하세요.",
     "웨스턴 블롯이면 항체 특이성에서 대조군이 하는 역할과, 정량 비교에서 신호와 정규화 기준이 하는 역할을 구분하세요.",
     "공개 발현 데이터면 접근번호, 시료 메타데이터, 비교군 정의, 독립 시료와 배치, 결과 지표와 해석 범위를 우선 확인하세요.",
-    ...(classroom ? [
-      classroom.guidance,
-      "이 입문 방법과 실제 설계 내용이 맞으면 추천 문헌의 classroom 항목을 포함하세요.",
-    ] : []),
+    ...(classroom ? [classroom.guidance] : []),
     "측정 방법이 불분명하면 해당 설계에서 먼저 정할 한 가지를 지적하세요. 관련 없는 대조군이나 일정한 반복 횟수를 일률적으로 요구하지 마세요.",
     "보완이 필요한 항목의 revision은 가장 중요한 변경 한 가지를 서술형 한두 문장으로 설명하세요. 제목, 목록, 앞머리 지시나 ‘적으세요’, ‘확인해 보세요’ 같은 명령형은 쓰지 마세요.",
     "revision 예: ‘HSP104 발현값을 비교하려면 두 군에 같은 정규화 기준이 필요합니다.’ example은 입력의 군 또는 지표를 써서 바로 옮겨 쓸 수 있는 문장 1개, check는 표·기록·메타데이터에서 확인할 기준을 설명하는 문장 1개입니다.",
     "적절한 항목은 revision에 유지할 점을 짧게 쓰고 example과 check는 빈 문자열을 쓰세요.",
     "보완은 비교·측정·해석 기준에 한정합니다. 서열, 유전자 편집 설계, 병원체의 조작·배양·최적화, 생물학적 위해를 키울 수 있는 실험의 실행 방법이나 조건은 제안하지 마세요.",
     "scope가 review일 때만 아래 목록에서 제출한 질문과 실제 방법에 직접 도움이 되는 문헌을 관련도가 높은 순서로 최대 3개 고르세요. 같은 주제를 반복하거나 관련 없는 항목으로 수를 채우지 마세요. 관련 자료가 없으면 빈 배열을 반환하세요.",
+    ...(exampleReferences.length ? [
+      "이 설계에서 " + (otherMethod ? "Bradford 단백질 정량 또는 표준 용액의 Bradford 흡광도 비교를" : "선택한 방법을") +
+        " 실제로 다루면 exampleReferenceFit을 true로, 그 외에는 false로 표시하세요. 선택란의 이름만으로 판단하지 마세요.",
+      "exampleReferenceFit이 true이면 아래의 우선 문헌 중 관련 문헌을 포함해 2~3개 추천하세요. " + exampleReferences.join(", "),
+    ] : []),
     "각 추천에는 목록의 정확한 ID와, 입력의 시료·측정 지표·대조·정규화·반복 중 무엇에 도움이 되는지 설명하는 reason 한 문장만 쓰세요. URL은 반환하지 마세요.",
     "추천에 사용할 검증된 문헌 목록:",
     REFERENCE_INDEX,
@@ -328,7 +385,7 @@ function buildPrompt(design, method, classroom) {
   ].join("\n");
 }
 
-function parseReview(text, fieldNames, references) {
+function parseReview(text, fieldNames, references, exampleReferences) {
   if (typeof text !== "string") return null;
   const cleaned = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
   let raw;
@@ -366,13 +423,22 @@ function parseReview(text, fieldNames, references) {
   }
   const recommendations = [];
   const seen = new Set();
+  const addRecommendation = (id, reason) => {
+    if (typeof id !== "string" || !Object.hasOwn(references, id) || seen.has(id) || !isFeedback(reason)) return;
+    seen.add(id);
+    const { title, citation, url } = references[id];
+    if (recommendations.some((recommendation) => recommendation.url === url)) return;
+    recommendations.push({ title, citation, url, reason: reason.trim() });
+  };
   for (const entry of Array.isArray(raw.recommendations) ? raw.recommendations : []) {
     if (recommendations.length >= 3) break;
-    if (typeof entry?.id !== "string" || !Object.hasOwn(references, entry.id) ||
-        seen.has(entry.id) || !isFeedback(entry.reason)) continue;
-    seen.add(entry.id);
-    const { title, citation, url } = references[entry.id];
-    recommendations.push({ title, citation, url, reason: entry.reason.trim() });
+    addRecommendation(entry?.id, entry?.reason);
+  }
+  if (raw.exampleReferenceFit === true) {
+    for (const id of exampleReferences) {
+      if (recommendations.length >= 2) break;
+      addRecommendation(id, "참고할 내용은 " + references[id].topic + "입니다.");
+    }
   }
   return { scope: "review", summary: raw.summary.trim(), items, recommendations };
 }
