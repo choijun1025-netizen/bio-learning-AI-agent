@@ -44,13 +44,50 @@
     .intro h1 span { display: block; }
     .intro p { max-width: 480px; margin-top: 15px; color: #d5e9ee; font-size: 15px; word-break: keep-all; }
     .hero-art {
-      position: relative; min-height: 190px; display: grid; place-items: center; border-radius: 15px;
-      background-image: linear-gradient(rgb(163 238 226 / 11%) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(163 238 226 / 11%) 1px, transparent 1px);
-      background-size: 22px 22px;
-      border: 1px solid rgb(163 238 226 / 24%);
+      min-width: 0; min-height: 190px; display: grid; align-items: center;
+      grid-template-columns: minmax(64px, .72fr) minmax(0, 1fr); gap: clamp(9px, 1.5vw, 20px);
+      padding: 14px clamp(10px, 1.65vw, 20px); border-radius: 15px;
+      background: linear-gradient(rgb(163 238 226 / 8%) 1px, transparent 1px) 0 0 / 20px 20px,
+        linear-gradient(90deg, rgb(163 238 226 / 8%) 1px, transparent 1px) 0 0 / 20px 20px,
+        radial-gradient(ellipse at 18% 42%, #286473 0%, #153344 77%);
+      border: 1px solid rgb(163 238 226 / 25%);
     }
-    .hero-art img { display: block; width: min(100%, 280px); height: 182px; object-fit: contain; }
+    .hero-specimen {
+      position: relative; display: grid; justify-items: center; gap: 6px;
+      padding: 9px 4px; border: 1px solid rgb(163 238 226 / 23%); border-radius: 12px;
+      background: rgb(10 31 44 / 50%);
+    }
+    .hero-specimen::after {
+      content: ""; position: absolute; top: 50%; left: 100%; width: clamp(10px, 1.5vw, 20px);
+      border-top: 1px dashed rgb(163 238 226 / 60%);
+    }
+    .hero-specimen img { display: block; width: 100%; max-width: 125px; height: 96px; object-fit: contain; }
+    .hero-gel {
+      width: min(100%, 64px); height: 32px; display: flex; justify-content: space-evenly; align-items: stretch;
+      padding: 3px 2px; border: 1px solid rgb(163 238 226 / 20%); border-radius: 5px; background: #102d3c;
+    }
+    .hero-gel span {
+      width: 18%; border-radius: 2px;
+      background: linear-gradient(transparent 22%, #83e6db 22% 30%, transparent 30% 56%, #418f95 56% 64%, transparent 64% 83%, #83e6db 83% 91%, transparent 91%);
+    }
+    .hero-gel span:nth-child(2) { background: linear-gradient(transparent 35%, #83e6db 35% 44%, transparent 44% 70%, #418f95 70% 79%, transparent 79%); }
+    .hero-gel span:nth-child(3) { background: linear-gradient(transparent 22%, #418f95 22% 30%, transparent 30% 70%, #83e6db 70% 79%, transparent 79%); }
+    .hero-plan {
+      min-width: 0; padding: 10px; border: 1px solid rgb(163 238 226 / 35%); border-radius: 11px;
+      background: #122c3c; box-shadow: 0 6px 16px rgb(6 22 32 / 28%);
+    }
+    .hero-plan-title { color: #f0fafa; font-size: 13px; letter-spacing: -.025em; }
+    .hero-plan ul { display: grid; gap: 3px; margin: 6px 0 8px; padding: 0; list-style: none; }
+    .hero-plan li { display: flex; align-items: center; gap: 6px; color: #cfebec; font-size: 11px; word-break: keep-all; }
+    .hero-plan li::before {
+      content: ""; flex: 0 0 auto; width: 6px; height: 3px; margin-bottom: 2px;
+      border: solid #83e6db; border-width: 0 0 1px 1px; transform: rotate(-45deg);
+    }
+    .hero-review {
+      display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 5px;
+      color: #b8f8ed; background: #214c55; font-size: 11px; font-weight: 800; word-break: keep-all;
+    }
+    .hero-spark { width: 11px; height: 11px; flex: 0 0 11px; background: #a3eee2; clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%); }
     .layout { display: grid; grid-template-columns: minmax(0, 1.31fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 22px; }
     .panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 7px 20px rgb(29 41 70 / 4%); }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 23px; border-bottom: 1px solid var(--line); }
@@ -128,8 +165,9 @@
       .wrap { width: calc(100% - 24px); }
       main { padding-top: 16px; }
       .intro { min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 21px 17px; }
-      .hero-art { min-height: 100px; }
-      .hero-art img { height: 112px; }
+      .hero-art { min-height: 150px; grid-template-columns: minmax(64px, .7fr) minmax(0, 1fr); }
+      .hero-specimen img { height: 72px; }
+      .hero-gel { height: 25px; }
       .layout { gap: 12px; margin-top: 13px; }
       .panel-head, form, .result-body { padding-inline: 15px; }
       .sources { grid-template-columns: minmax(0, 1fr); padding-inline: 15px; }
@@ -153,8 +191,20 @@
         <h1 id="title"><span>분자생물학</span> 실험 설계 코치</h1>
         <p>어떤 분자를, 어떤 조건에서, 어떤 지표로 비교하나요? 실험 계획을 입력하면 AI가 보완할 항목과 수정 문장 예시를 알려줍니다.</p>
       </div>
-      <div class="hero-art">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/9/97/DNA_Double_Helix.png" alt="DNA 이중나선 분자 모형" width="586" height="443">
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-specimen">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/9/97/DNA_Double_Helix.png" alt="" width="586" height="443">
+          <div class="hero-gel"><span></span><span></span><span></span></div>
+        </div>
+        <div class="hero-plan">
+          <strong class="hero-plan-title">실험 계획</strong>
+          <ul>
+            <li>가설</li>
+            <li>변인</li>
+            <li>측정 방법</li>
+          </ul>
+          <div class="hero-review"><span class="hero-spark"></span> AI 검토</div>
+        </div>
       </div>
     </section>
     <div class="layout">
