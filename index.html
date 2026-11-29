@@ -172,6 +172,13 @@
               <option value="western-blot">웨스턴 블롯</option>
               <option value="public-expression">공개 유전자 발현 데이터 분석</option>
               <option value="other">기타 분자 측정</option>
+              <optgroup label="고등학교 입문 예시">
+                <option value="dna-extraction">과일 DNA 추출</option>
+                <option value="gel-electrophoresis">DNA 전기영동 사진 분석</option>
+                <option value="transformation-model">형질 전환 모의 자료 분석</option>
+                <option value="pcr-model">PCR 가상 결과 분석</option>
+                <option value="rt-pcr-model">RT-PCR 가상 결과 분석</option>
+              </optgroup>
             </select>
           </div>
           <fieldset>
@@ -305,6 +312,41 @@
         independent: "알부민 표준 용액의 농도(자료에 기록된 표준 농도 수준)",
         dependent: "단백질을 넣지 않은 공시험의 값을 뺀 흡광도",
         controls: "같은 용매와 측정 방식으로 얻은 자료를 비교한다. 단백질을 넣지 않은 공시험을 기준으로 삼는다.",
+      },
+      "dna-extraction": {
+        purpose: "같은 양의 딸기와 바나나에서 DNA를 추출할 때 눈에 보이는 흰 침전의 양을 비교한다.",
+        hypothesis: "같은 방법으로 비교하면 딸기에서 바나나보다 흰 침전이 더 많이 보일 것이다.",
+        independent: "과일 종류(딸기와 바나나)",
+        dependent: "같은 기준으로 기록한 흰 침전의 양 등급(없음, 적음, 많음)",
+        controls: "과일의 처음 무게, 추출 방법, 관찰 시점과 침전의 양을 판단하는 기준을 같게 한다.",
+      },
+      "gel-electrophoresis": {
+        purpose: "수업용 DNA 전기영동 사진에서 길이가 다른 표준 DNA 조각의 이동 거리를 비교한다.",
+        hypothesis: "같은 사진에서 짧은 DNA 조각의 밴드가 긴 조각의 밴드보다 시작점에서 더 멀리 보일 것이다.",
+        independent: "사진에 표시된 표준 DNA 조각의 길이",
+        dependent: "각 DNA 조각의 시작점에서 밴드 가운데까지 잰 거리",
+        controls: "같은 겔 사진과 사진 배율을 쓰고, 모든 밴드에 같은 거리 측정 기준을 적용한다.",
+      },
+      "transformation-model": {
+        purpose: "형질 전환을 나타낸 수업용 가상 표에서 두 모의 집단의 형광 표시 비율을 비교한다.",
+        hypothesis: "가상 표에서 형질 전환을 했다고 표시된 집단의 형광 표시 비율이 대조 집단보다 높을 것이다.",
+        independent: "가상 표의 집단 구분(형질 전환 표시 집단과 대조 집단)",
+        dependent: "각 집단에서 전체 모의 세포 중 형광이 있다고 표시된 비율",
+        controls: "같은 가상 표를 사용하고, 두 집단에서 형광 표시와 전체 세포 수를 같은 기준으로 센다.",
+      },
+      "pcr-model": {
+        purpose: "수업용 가상 PCR 결과 사진에서 표적 DNA가 있다고 표시된 시료와 DNA가 없는 대조의 밴드를 비교한다.",
+        hypothesis: "예상 위치의 밴드는 표적 DNA가 있다고 표시된 시료에서만 보일 것이다.",
+        independent: "가상 사진의 시료 구분(표적 DNA 있음과 DNA 없음 대조)",
+        dependent: "크기 표준과 비교했을 때 예상 위치에 밴드가 보이는지 여부",
+        controls: "같은 가상 사진과 크기 표준을 사용하고 두 시료에 같은 판독 기준을 적용한다.",
+      },
+      "rt-pcr-model": {
+        purpose: "수업용 가상 RT-PCR 자료에서 같은 식물 RNA 시료의 역전사 있음과 역전사 없음 결과를 비교한다.",
+        hypothesis: "RNA에서 온 신호라면 표적 밴드는 역전사가 있었다고 표시된 결과에서만 보일 것이다.",
+        independent: "가상 자료에서 역전사 단계의 유무",
+        dependent: "같은 크기 표준과 비교해 예상 위치에 나타난 표적 밴드의 유무",
+        controls: "가상 자료에 표시된 출발 RNA 시료와 판독 기준을 같게 하고, 비교에 사용할 대조가 표시되어 있는지 확인한다.",
       },
     };
     const insertedExamples = new Map();

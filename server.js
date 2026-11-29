@@ -26,6 +26,58 @@ const METHODS = new Map([
   ["public-expression", "공개 유전자 발현 데이터 분석"],
   ["other", "기타 분자 측정"],
 ]);
+const CLASSROOM_METHODS = new Map([
+  ["dna-extraction", {
+    label: "과일 DNA 추출",
+    guidance: "과일 DNA 추출에서는 눈에 보이는 침전의 양과 실제 DNA 양을 구분하고, 관찰 기준과 비교 조건이 같은지 확인하세요.",
+    reference: {
+      title: "학생이 설계하는 딸기 DNA 추출 활동",
+      citation: "The Science Teacher · 수업 설계 사례 (2019)",
+      url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6656384/",
+      topic: "과일 DNA 추출에서 학생이 비교할 조건을 선택하고 관찰 결과로 판단하는 수업 사례",
+    },
+  }],
+  ["gel-electrophoresis", {
+    label: "DNA 전기영동 사진 분석",
+    guidance: "같은 겔 사진에서 길이가 알려진 DNA 표준 조각의 시작점과 밴드 중심 사이 거리를 비교하는 설계인지 확인하세요.",
+    reference: {
+      title: "전기영동과 크기 표준의 원리",
+      citation: "미국 국립인간게놈연구소(NHGRI) · 유전학 용어 안내",
+      url: "https://www.genome.gov/genetics-glossary/Electrophoresis",
+      topic: "DNA 조각을 크기별로 구분하고 같은 겔의 크기 표준과 비교하는 원리",
+    },
+  }],
+  ["transformation-model", {
+    label: "형질 전환 모의 자료 분석",
+    guidance: "형질 전환은 가상 표의 대조군과 처리군, 전체 셀 수와 신호가 표시된 셀 수를 비교하는 활동에 한정하세요. 실제 형질 전환 절차, 생물체나 유전 물질의 선택 또는 실행 조건은 제안하지 마세요.",
+    reference: {
+      title: "형질 전환의 뜻",
+      citation: "국제순수응용화학연합(IUPAC) · Gold Book",
+      url: "https://goldbook.iupac.org/terms/view/T06447/pdf",
+      topic: "외부 DNA가 세포에 들어와 유전적 변화가 생기는 형질 전환의 정의",
+    },
+  }],
+  ["pcr-model", {
+    label: "PCR 가상 결과 분석",
+    guidance: "PCR은 가상의 표적 DNA 양성 자료와 DNA를 넣지 않은 대조 자료에서 예상 위치의 밴드 유무를 해석하는 활동에 한정하세요. 서열, 시약 또는 실행 조건은 제안하지 마세요.",
+    reference: {
+      title: "PCR의 원리",
+      citation: "미국 국립인간게놈연구소(NHGRI) · 팩트시트",
+      url: "https://www.genome.gov/about-genomics/fact-sheets/Polymerase-Chain-Reaction-Fact-Sheet",
+      topic: "PCR이 특정 DNA 부분의 복사본을 늘리는 원리를 설명하는 입문 자료",
+    },
+  }],
+  ["rt-pcr-model", {
+    label: "RT-PCR 가상 결과 분석",
+    guidance: "RT-PCR은 역전사를 포함한 가상 자료와 역전사를 하지 않은 대조 자료에서 밴드 유무를 비교하는 활동에 한정하세요. 밴드 유무로 발현량을 정량했다고 판단하거나 서열, 시약, 실행 조건을 제안하지 마세요.",
+    reference: {
+      title: "RT-PCR과 역전사의 뜻",
+      citation: "미국 국립암연구소(NCI) · 용어 사전",
+      url: "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/rt-pcr",
+      topic: "RNA를 DNA로 바꾼 뒤 살펴보는 역전사 PCR의 원리",
+    },
+  }],
+]);
 const REFERENCES = {
   miqe: {
     title: "MIQE 2.0", citation: "Bustin 외 · Clinical Chemistry (2025)",
@@ -153,7 +205,8 @@ async function review(request, response) {
     return sendJson(response, 400, { error: "입력 항목을 확인해 주세요.", fields: errors });
   }
   const method = input?.method ?? "";
-  if (!METHODS.has(method)) {
+  const classroom = CLASSROOM_METHODS.get(method);
+  if (!METHODS.has(method) && !classroom) {
     return sendJson(response, 400, { error: "측정·분석 방법을 다시 선택해 주세요." });
   }
   if (!(BASE_URL && API_KEY && WORKSPACE_SLUG)) {
@@ -161,8 +214,9 @@ async function review(request, response) {
   }
 
   const endpoint = BASE_URL + "/api/v1/workspace/" + encodeURIComponent(WORKSPACE_SLUG) + "/chat";
+  const references = classroom ? { ...REFERENCES, classroom: classroom.reference } : REFERENCES;
   const payload = JSON.stringify({
-    message: buildPrompt(design, METHODS.get(method)),
+    message: buildPrompt(design, classroom?.label ?? METHODS.get(method), classroom),
     mode: "chat",
     sessionId: randomUUID(),
   });
@@ -189,7 +243,7 @@ async function review(request, response) {
     }
 
     const data = await upstream.json();
-    const result = parseReview(data.textResponse, Object.keys(design));
+    const result = parseReview(data.textResponse, Object.keys(design), references);
     if (!result || data.error || data.type === "abort") {
       return sendJson(response, 502, { error: "AI 검토 결과를 읽을 수 없습니다. 잠시 후 다시 검토해 주세요." });
     }
@@ -212,7 +266,7 @@ async function postReview(endpoint, options) {
   }
 }
 
-function buildPrompt(design, method) {
+function buildPrompt(design, method, classroom) {
   const item = {
     verdict: "adequate | improve | rework",
     reason: "입력에서 판정의 근거가 된 구체적인 부분",
@@ -253,6 +307,10 @@ function buildPrompt(design, method) {
     "RT-qPCR이면 MIQE 2.0의 설계 관점에 따라 측정하는 전사체, 기준 유전자의 안정성 근거, 무주형 대조와 역전사 없음 대조의 목적을 필요에 따라 구분하세요.",
     "웨스턴 블롯이면 항체 특이성에서 대조군이 하는 역할과, 정량 비교에서 신호와 정규화 기준이 하는 역할을 구분하세요.",
     "공개 발현 데이터면 접근번호, 시료 메타데이터, 비교군 정의, 독립 시료와 배치, 결과 지표와 해석 범위를 우선 확인하세요.",
+    ...(classroom ? [
+      classroom.guidance,
+      "이 입문 방법과 실제 설계 내용이 맞으면 추천 문헌의 classroom 항목을 포함하세요.",
+    ] : []),
     "측정 방법이 불분명하면 해당 설계에서 먼저 정할 한 가지를 지적하세요. 관련 없는 대조군이나 일정한 반복 횟수를 일률적으로 요구하지 마세요.",
     "보완이 필요한 항목의 revision은 가장 중요한 변경 한 가지를 서술형 한두 문장으로 설명하세요. 제목, 목록, 앞머리 지시나 ‘적으세요’, ‘확인해 보세요’ 같은 명령형은 쓰지 마세요.",
     "revision 예: ‘HSP104 발현값을 비교하려면 두 군에 같은 정규화 기준이 필요합니다.’ example은 입력의 군 또는 지표를 써서 바로 옮겨 쓸 수 있는 문장 1개, check는 표·기록·메타데이터에서 확인할 기준을 설명하는 문장 1개입니다.",
@@ -262,6 +320,7 @@ function buildPrompt(design, method) {
     "각 추천에는 목록의 정확한 ID와, 입력의 시료·측정 지표·대조·정규화·반복 중 무엇에 도움이 되는지 설명하는 reason 한 문장만 쓰세요. URL은 반환하지 마세요.",
     "추천에 사용할 검증된 문헌 목록:",
     REFERENCE_INDEX,
+    ...(classroom ? ["classroom | " + classroom.reference.title + " | " + classroom.reference.topic] : []),
     "Markdown 없이 다음 구조의 JSON 객체 하나만 반환하세요. verdict에는 해당하는 코드 하나만 쓰세요.",
     JSON.stringify(shape),
     "학생의 실험 설계 JSON:",
@@ -269,7 +328,7 @@ function buildPrompt(design, method) {
   ].join("\n");
 }
 
-function parseReview(text, fieldNames) {
+function parseReview(text, fieldNames, references) {
   if (typeof text !== "string") return null;
   const cleaned = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
   let raw;
@@ -309,10 +368,10 @@ function parseReview(text, fieldNames) {
   const seen = new Set();
   for (const entry of Array.isArray(raw.recommendations) ? raw.recommendations : []) {
     if (recommendations.length >= 3) break;
-    if (typeof entry?.id !== "string" || !Object.hasOwn(REFERENCES, entry.id) ||
+    if (typeof entry?.id !== "string" || !Object.hasOwn(references, entry.id) ||
         seen.has(entry.id) || !isFeedback(entry.reason)) continue;
     seen.add(entry.id);
-    const { title, citation, url } = REFERENCES[entry.id];
+    const { title, citation, url } = references[entry.id];
     recommendations.push({ title, citation, url, reason: entry.reason.trim() });
   }
   return { scope: "review", summary: raw.summary.trim(), items, recommendations };
