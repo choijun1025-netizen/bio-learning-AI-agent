@@ -107,6 +107,8 @@
     .feedback p + p { margin-top: 4px; }
     .revision-detail { margin-top: 8px; padding: 8px 10px; border-radius: 7px; background: #f0f7f7; border-left: 2px solid #57a69e; }
     .verdict { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 800; }
+    .field label.review-label { display: inline; }
+    .field-verdict { display: inline-block; margin-left: 6px; line-height: 1.35; }
     .adequate { background: #e3f2e9; color: #184c36; }
     .improve { background: #fcf0cc; color: #6b4900; }
     .rework { background: #fce5e2; color: #8d2526; }
@@ -186,44 +188,50 @@
           <fieldset>
             <legend>목적과 예측</legend>
             <div class="field">
-              <label for="purpose">실험 목적</label>
+              <label class="review-label" for="purpose">실험 목적</label>
+              <span class="verdict field-verdict" id="purpose-verdict" hidden></span>
               <span class="hint" id="purpose-hint">시료나 데이터, 분자 표적, 비교할 조건을 적어 보세요.</span>
-              <textarea id="purpose" name="purpose" rows="2" maxlength="1500" required aria-describedby="purpose-hint purpose-error"></textarea>
+              <textarea id="purpose" name="purpose" rows="2" maxlength="1500" required aria-describedby="purpose-hint purpose-error purpose-verdict"></textarea>
               <p class="field-error" id="purpose-error" hidden></p>
             </div>
             <div class="field">
-              <label for="hypothesis">가설</label>
+              <label class="review-label" for="hypothesis">가설</label>
+              <span class="verdict field-verdict" id="hypothesis-verdict" hidden></span>
               <span class="hint" id="hypothesis-hint">어느 군과 비교해 어떤 지표가 어떻게 달라질지 예측하세요.</span>
-              <textarea id="hypothesis" name="hypothesis" rows="2" maxlength="1500" required aria-describedby="hypothesis-hint hypothesis-error"></textarea>
+              <textarea id="hypothesis" name="hypothesis" rows="2" maxlength="1500" required aria-describedby="hypothesis-hint hypothesis-error hypothesis-verdict"></textarea>
               <p class="field-error" id="hypothesis-error" hidden></p>
             </div>
           </fieldset>
           <fieldset>
             <legend>변인 설정</legend>
             <div class="field">
-              <label for="independent">조작 변인</label>
+              <label class="review-label" for="independent">조작 변인</label>
+              <span class="verdict field-verdict" id="independent-verdict" hidden></span>
               <span class="hint" id="independent-hint">바꿀 조건과 비교군을 적으세요. 공개 데이터라면 원 연구의 비교 요인을 적으세요.</span>
-              <textarea id="independent" name="independent" rows="2" maxlength="1500" required aria-describedby="independent-hint independent-error"></textarea>
+              <textarea id="independent" name="independent" rows="2" maxlength="1500" required aria-describedby="independent-hint independent-error independent-verdict"></textarea>
               <p class="field-error" id="independent-error" hidden></p>
             </div>
             <div class="field">
-              <label for="dependent">종속 변인</label>
+              <label class="review-label" for="dependent">종속 변인</label>
+              <span class="verdict field-verdict" id="dependent-verdict" hidden></span>
               <span class="hint" id="dependent-hint">무슨 신호를 측정하는지, 단위와 정규화 기준이 무엇인지 적으세요.</span>
-              <textarea id="dependent" name="dependent" rows="2" maxlength="1500" required aria-describedby="dependent-hint dependent-error"></textarea>
+              <textarea id="dependent" name="dependent" rows="2" maxlength="1500" required aria-describedby="dependent-hint dependent-error dependent-verdict"></textarea>
               <p class="field-error" id="dependent-error" hidden></p>
             </div>
             <div class="field">
-              <label for="controls">통제 변인</label>
+              <label class="review-label" for="controls">통제 변인</label>
+              <span class="verdict field-verdict" id="controls-verdict" hidden></span>
               <span class="hint" id="controls-hint">같게 유지할 조건을 적으세요. 대조군·독립 시료·반복 측정 계획도 함께 적을 수 있어요.</span>
-              <textarea id="controls" name="controls" rows="2" maxlength="1500" required aria-describedby="controls-hint controls-error"></textarea>
+              <textarea id="controls" name="controls" rows="2" maxlength="1500" required aria-describedby="controls-hint controls-error controls-verdict"></textarea>
               <p class="field-error" id="controls-error" hidden></p>
             </div>
           </fieldset>
           <div class="field materials-field">
-            <label for="materials">실험 도구·재료</label>
+            <label class="review-label" for="materials">실험 도구·재료</label>
+            <span class="verdict field-verdict" id="materials-verdict" hidden></span>
             <span class="optional" id="materials-optional">선택 사항</span>
             <span class="hint" id="materials-hint">사용할 도구와 재료를 적어 보세요. 여러 개라면 쉼표나 줄바꿈으로 구분할 수 있어요.</span>
-            <textarea id="materials" name="materials" rows="2" maxlength="1500" aria-describedby="materials-optional materials-hint materials-error" placeholder="예: 잎 시료, 측정기, 기록용 표"></textarea>
+            <textarea id="materials" name="materials" rows="2" maxlength="1500" aria-describedby="materials-optional materials-hint materials-error materials-verdict" placeholder="예: 잎 시료, 측정기, 기록용 표"></textarea>
             <p class="field-error" id="materials-error" hidden></p>
           </div>
           <div class="actions">
@@ -418,6 +426,7 @@
       }
 
       setPending(true);
+      clearFieldVerdicts();
       resultStatus.textContent = "검토 중";
       emptyResult.hidden = true;
       feedback.hidden = true;
@@ -472,8 +481,17 @@
 
     function markReviewOutdated() {
       if (feedback.hidden && scopeMessage.hidden) return;
+      clearFieldVerdicts();
       resultStatus.textContent = "수정됨 · 다시 검토 가능";
       if (!sources.hidden) renderSources([], "수정한 계획을 다시 검토하면 관련 문헌이 표시됩니다.");
+    }
+
+    function clearFieldVerdicts() {
+      for (const input of reviewFields) {
+        const badge = document.getElementById(input.name + "-verdict");
+        badge.hidden = true;
+        badge.textContent = "";
+      }
     }
 
     function setPending(value) {
@@ -511,6 +529,10 @@
           card.append(detail);
         }
         list.append(card);
+        const badge = document.getElementById(input.name + "-verdict");
+        badge.className = "verdict field-verdict " + item.verdict;
+        badge.textContent = verdicts[item.verdict];
+        badge.hidden = false;
       }
       feedback.replaceChildren(summary, list);
       feedback.hidden = false;
